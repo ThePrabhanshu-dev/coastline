@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+logs/
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
