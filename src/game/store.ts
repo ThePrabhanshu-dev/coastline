@@ -2,6 +2,13 @@ import { create } from 'zustand';
 
 export type GamePhase = 'menu' | 'playing' | 'paused' | 'result';
 
+export interface MissionResult {
+  success: boolean;
+  time: number;
+  kills: number;
+  money: number;
+}
+
 export interface GameState {
   phase: GamePhase;
   health: number;
@@ -14,6 +21,9 @@ export interface GameState {
   inVehicle: boolean;
   mission: string;
   missionProgress: number;
+  missionTarget: [number, number, number] | null;
+  missionActive: boolean;
+  result: MissionResult | null;
   kills: number;
   time: number;
   setPhase: (p: GamePhase) => void;
@@ -23,6 +33,9 @@ export interface GameState {
   setAmmo: (a: number) => void;
   setInVehicle: (v: boolean) => void;
   setMission: (m: string, progress?: number) => void;
+  setMissionTarget: (t: [number, number, number] | null) => void;
+  setMissionActive: (a: boolean) => void;
+  setResult: (r: MissionResult | null) => void;
   addKill: () => void;
   tick: (dt: number) => void;
   reset: () => void;
@@ -40,6 +53,9 @@ export const useGame = create<GameState>((set) => ({
   inVehicle: false,
   mission: 'Reach the docks and steal the briefcase.',
   missionProgress: 0,
+  missionTarget: [40, 0, -30],
+  missionActive: true,
+  result: null,
   kills: 0,
   time: 0,
   setPhase: (p) => set({ phase: p }),
@@ -49,6 +65,9 @@ export const useGame = create<GameState>((set) => ({
   setAmmo: (a) => set({ ammo: Math.max(0, a) }),
   setInVehicle: (v) => set({ inVehicle: v }),
   setMission: (m, progress = 0) => set({ mission: m, missionProgress: progress }),
+  setMissionTarget: (t) => set({ missionTarget: t }),
+  setMissionActive: (a) => set({ missionActive: a }),
+  setResult: (r) => set({ result: r }),
   addKill: () => set((s) => ({ kills: s.kills + 1 })),
   tick: (dt) => set((s) => ({ time: s.time + dt })),
   reset: () =>
@@ -62,6 +81,9 @@ export const useGame = create<GameState>((set) => ({
       inVehicle: false,
       mission: 'Reach the docks and steal the briefcase.',
       missionProgress: 0,
+      missionTarget: [40, 0, -30],
+      missionActive: true,
+      result: null,
       kills: 0,
       time: 0,
     }),

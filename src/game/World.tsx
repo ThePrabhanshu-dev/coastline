@@ -3,31 +3,23 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Box, Sphere, Cylinder, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { useGame } from './store';
+import { isPressed } from './input';
 
 // --- Player ---
 export function Player() {
   const ref = useRef<THREE.Group>(null);
-  const keys = useRef<Record<string, boolean>>({});
   const [pos, setPos] = useState<[number, number, number]>([0, 0.6, 0]);
   const [rot, setRot] = useState(0);
   const inVehicle = useGame((s) => s.inVehicle);
-  const setInVehicle = useGame((s) => s.setInVehicle);
-
-  // keyboard
-  if (typeof window !== 'undefined') {
-    window.onkeydown = (e) => { keys.current[e.key.toLowerCase()] = true; if (e.key.toLowerCase() === 'e') setInVehicle(!inVehicle); };
-    window.onkeyup = (e) => { keys.current[e.key.toLowerCase()] = false; };
-  }
 
   useFrame((_, dt) => {
     if (!ref.current || inVehicle) return;
-    const k = keys.current;
-    const speed = k['shift'] ? 7 : 3.5;
+    const speed = isPressed('shift') ? 7 : 3.5;
     let dx = 0, dz = 0;
-    if (k['w'] || k['arrowup']) dz -= 1;
-    if (k['s'] || k['arrowdown']) dz += 1;
-    if (k['a'] || k['arrowleft']) dx -= 1;
-    if (k['d'] || k['arrowright']) dx += 1;
+    if (isPressed('w') || isPressed('arrowup')) dz -= 1;
+    if (isPressed('s') || isPressed('arrowdown')) dz += 1;
+    if (isPressed('a') || isPressed('arrowleft')) dx -= 1;
+    if (isPressed('d') || isPressed('arrowright')) dx += 1;
     const len = Math.hypot(dx, dz) || 1;
     dx /= len; dz /= len;
     const nx = pos[0] + dx * speed * dt;
@@ -55,24 +47,17 @@ export function Player() {
 // --- Vehicle ---
 export function Vehicle() {
   const ref = useRef<THREE.Group>(null);
-  const keys = useRef<Record<string, boolean>>({});
   const [pos, setPos] = useState<[number, number, number]>([8, 0.5, 0]);
   const [rot, setRot] = useState(0);
   const inVehicle = useGame((s) => s.inVehicle);
-  const setInVehicle = useGame((s) => s.setInVehicle);
-
-  if (typeof window !== 'undefined') {
-    // reuse same handlers by appending
-  }
 
   useFrame((_, dt) => {
     if (!ref.current || !inVehicle) return;
-    const k = (window as any).__keys || {};
     let throttle = 0, steer = 0;
-    if (k['w'] || k['arrowup']) throttle += 1;
-    if (k['s'] || k['arrowdown']) throttle -= 1;
-    if (k['a'] || k['arrowleft']) steer += 1;
-    if (k['d'] || k['arrowright']) steer -= 1;
+    if (isPressed('w') || isPressed('arrowup')) throttle += 1;
+    if (isPressed('s') || isPressed('arrowdown')) throttle -= 1;
+    if (isPressed('a') || isPressed('arrowleft')) steer += 1;
+    if (isPressed('d') || isPressed('arrowright')) steer -= 1;
     const speed = 12;
     const newRot = rot + steer * 2.5 * dt;
     const nx = pos[0] + Math.sin(newRot) * throttle * speed * dt;
@@ -83,14 +68,6 @@ export function Vehicle() {
     ref.current.rotation.y = newRot;
     (window as any).__vehiclePos = new THREE.Vector3(nx, 0.5, nz);
   });
-
-  // capture keys globally
-  if (typeof window !== 'undefined' && !(window as any).__keysInit) {
-    (window as any).__keysInit = true;
-    (window as any).__keys = {};
-    window.addEventListener('keydown', (e) => { (window as any).__keys[e.key.toLowerCase()] = true; });
-    window.addEventListener('keyup', (e) => { (window as any).__keys[e.key.toLowerCase()] = false; });
-  }
 
   if (!inVehicle) return null;
   return (
@@ -130,21 +107,45 @@ export function City() {
       {/* ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[200, 200]} />
-        <meshStandardMaterial color="#1a1f2e" />
+        <meshStandardMaterial color="#0d1220" roughness={0.3} metalness={0.4} />
       </mesh>
       {/* roads */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-        <planeGeometry args={[200, 12]} />
-        <meshStandardMaterial color="#0f1320" />
+        <planeGeometry args={[200, 14]} />
+        <meshStandardMaterial color="#1a1a2e" roughness={0.2} metalness={0.6} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-        <planeGeometry args={[12, 200]} />
-        <meshStandardMaterial color="#0f1320" />
+        <planeGeometry args={[14, 200]} />
+        <meshStandardMaterial color="#1a1a2e" roughness={0.2} metalness={0.6} />
       </mesh>
       {buildings.map((b, i) => (
         <Box key={i} args={[b.w, b.h, b.d]} position={[b.x, b.h / 2, b.z]}>
           <meshStandardMaterial color={b.color} />
         </Box>
+      ))}
+    </group>
+  );
+}
+
+// --- Palm trees ---
+export function PalmTrees() {
+  const trees = useMemo(() => Array.from({ length: 24 }, () => ({
+    x: (Math.random() - 0.5) * 70,
+    z: (Math.random() - 0.5) * 70,
+  })), []);
+  return (
+    <group>
+      {trees.map((t, i) => (
+        <group key={i} position={[t.x, 0, t.z]}>
+          <mesh position={[0, 3, 0]}>
+            <cylinderGeometry args={[0.15, 0.25, 6, 8]} />
+            <meshStandardMaterial color="#3f2a1a" />
+          </mesh>
+          <mesh position={[0, 6.2, 0]} rotation={[0.3, 0, 0]}>
+            <coneGeometry args={[2.2, 1.6, 8]} />
+            <meshStandardMaterial color="#1f7a3d" />
+          </mesh>
+        </group>
       ))}
     </group>
   );
@@ -238,18 +239,114 @@ export function CameraRig() {
   return null;
 }
 
+// --- Mission marker ---
+export function MissionMarker() {
+  const target = useGame((s) => s.missionTarget);
+  const active = useGame((s) => s.missionActive);
+  if (!active || !target) return null;
+  return (
+    <group position={target}>
+      <mesh position={[0, 1.5, 0]}>
+        <sphereGeometry args={[0.6, 16, 16]} />
+        <meshStandardMaterial color="#ffd166" emissive="#ffd166" emissiveIntensity={2} />
+      </mesh>
+      <mesh position={[0, 0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[1.2, 1.6, 32]} />
+        <meshBasicMaterial color="#ffd166" transparent opacity={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
+// --- Police ---
+export function Police() {
+  const active = useGame((s) => s.missionActive);
+  const wanted = useGame((s) => s.wanted);
+  const count = wanted > 0 ? 3 : 0;
+  const positions = useRef<THREE.Vector3[]>([]);
+  const group = useRef<THREE.Group>(null);
+  if (positions.current.length === 0) {
+    for (let i = 0; i < 3; i++) positions.current.push(new THREE.Vector3(20 + i * 4, 0.5, 20));
+  }
+  useFrame((_, dt) => {
+    if (!group.current || !active) return;
+    const target = (window as any).__vehiclePos || (window as any).__playerPos;
+    if (!target) return;
+    group.current.children.forEach((c, i) => {
+      const p = positions.current[i];
+      const dx = target.x - p.x;
+      const dz = target.z - p.z;
+      const d = Math.hypot(dx, dz) || 0.001;
+      p.x += (dx / d) * 8 * dt;
+      p.z += (dz / d) * 8 * dt;
+      c.position.set(p.x, 0.5, p.z);
+      c.lookAt(target.x, 0.5, target.z);
+    });
+  });
+  if (!active || count === 0) return null;
+  return (
+    <group ref={group}>
+      {positions.current.slice(0, count).map((p, i) => (
+        <mesh key={i} position={p.toArray()}>
+          <boxGeometry args={[2, 0.8, 3.5]} />
+          <meshStandardMaterial color="#1e3a8a" emissive="#1d4ed8" emissiveIntensity={0.4} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+// --- Mission system ---
+export function MissionSystem() {
+  const target = useGame((s) => s.missionTarget);
+  const active = useGame((s) => s.missionActive);
+  const result = useGame((s) => s.result);
+  const time = useGame((s) => s.time);
+  const kills = useGame((s) => s.kills);
+  const money = useGame((s) => s.money);
+  const setMissionActive = useGame((s) => s.setMissionActive);
+  const setResult = useGame((s) => s.setResult);
+  const setPhase = useGame((s) => s.setPhase);
+  const setWanted = useGame((s) => s.setWanted);
+  useFrame(() => {
+    if (!active || result || !target) return;
+    setWanted(2);
+    const pos = (window as any).__vehiclePos || (window as any).__playerPos;
+    if (!pos) return;
+    const d = Math.hypot(pos.x - target[0], pos.z - target[2]);
+    if (d < 4) {
+      setMissionActive(false);
+      setResult({ success: true, time, kills, money: money + 5000 });
+      setPhase('result');
+    }
+    // fail if health 0
+    const health = useGame.getState().health;
+    if (health <= 0 && !result) {
+      setMissionActive(false);
+      setResult({ success: false, time, kills, money });
+      setPhase('result');
+    }
+  });
+  return null;
+}
+
 // --- Scene wrapper ---
 export function Scene() {
   return (
     <>
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[20, 30, 10]} intensity={1.2} castShadow />
-      <fog attach="fog" args={['#0a0f1f', 30, 120]} />
+      <ambientLight intensity={0.35} />
+      <directionalLight position={[20, 30, 10]} intensity={1.4} castShadow />
+      <hemisphereLight args={['#ff9a3c', '#1a1f2e', 0.6]} />
+      <fog attach="fog" args={['#ff7a3c', 40, 130]} />
       <City />
+      <PalmTrees />
       <Player />
       <Vehicle />
       <NPCs />
+      <Police />
       <Bullets />
+      <MissionMarker />
+      <MissionSystem />
       <CameraRig />
     </>
   );
